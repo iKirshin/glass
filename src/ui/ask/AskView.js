@@ -1494,14 +1494,14 @@ export class AskView extends LitElement {
                             </span>
                         </button>
                     </div>
-                    <div class="request-options" role="group" aria-label="Что отправлять вместе с вопросом">
-                        <label title="При включении к каждому вопросу добавляется новый скриншот экрана.">
+                    <div class="request-options" role="group" aria-label="Question attachments">
+                        <label title="Attach a fresh screenshot to each question when enabled.">
                             <input type="checkbox" name="attachScreen" .checked=${this.attachScreen} @change=${this.handleRequestOptionChange} />
-                            Прикрепить экран
+                            Attach screen
                         </label>
-                        <label title="Для общих вопросов снимите галочку. Язык, уровень и инструкции сохраняются; уже сказанное в диалоге остаётся в запросе.">
+                        <label title="Turn off for general questions. Language, proficiency and instructions still apply. The conversation remains part of the request.">
                             <input type="checkbox" name="includePersonalContext" .checked=${this.includePersonalContext} @change=${this.handleRequestOptionChange} />
-                            Использовать резюме, кейсы и вакансию
+                            Use résumé, cases and job description
                         </label>
                     </div>
                 </div>

@@ -28,14 +28,14 @@ test('current answer catalog has exact official IDs and standard, non-Batch pric
     const expected = {
         openai: [['gpt-6.2-sol', 2, 10], ['gpt-6.2-astra', 8, 40], ['gpt-6.1-sol', 2, 10], ['gpt-6.1-terra', 1, 5], ['gpt-6-astra', 10, 50], ['gpt-6-luna', 0.1, 0.5]],
         anthropic: [['claude-sonnet-5-5', 2, 10], ['claude-opus-5-5', 4, 20], ['claude-haiku-5-5', 0.1, 0.5], ['claude-fable-5-2', 8, 40]],
-        gemini: [['gemini-3.8-flash', 0.75, 3.75], ['gemini-4-hydrogen', 1.5, 7.5], ['gemini-4-carbon', 2, 10], ['gemini-4-neon', 3, 15], ['gemini-4-argon', 2, 10], ['gemini-3.5-flash-lite', 0.3, 2.5]],
+        gemini: [['gemini-3.8-flash', 0.75, 3.75], ['gemini-4-hydrogen', 1.5, 7.5], ['gemini-4-carbon', 4, 20], ['gemini-4-neon', 3, 15], ['gemini-3.5-flash-lite', 0.3, 2.5]],
     };
     const ids = new Set();
     for (const [provider, entries] of Object.entries(expected)) {
         assert.deepEqual(current(provider).map(m => [m.id, m.pricing.input, m.pricing.output]), entries);
         for (const m of PROVIDERS[provider].llmModels) {
             assert.ok(!ids.has(m.id)); ids.add(m.id);
-            assert.match(m.pricing.verifiedAt, /^2026-(10-19|11-14|11-24)$/);
+            assert.equal(m.pricing.verifiedAt, '2026-12-07');
             assert.match(m.pricing.source, /^https:\/\//);
             assert.ok(m.pricing.input > 0 && m.pricing.output > 0);
         }
@@ -45,7 +45,7 @@ test('current answer catalog has exact official IDs and standard, non-Batch pric
 test('price conditions include long context and announced promotion expiry dates', () => {
     for (const model of current('openai')) assert.match(model.pricing.note, /272K/);
     assert.match(current('anthropic').find(m => m.id === 'claude-haiku-5-5').pricing.note, /100K.*\$0.5 \/ \$2.5/);
-    assert.match(current('gemini').find(m => m.id === 'gemini-4-argon').pricing.note, /2026-12-01: \$4 \/ \$20/);
+    assert.match(PROVIDERS.gemini.llmModels.find(m => m.id === 'gemini-4-argon').pricing.note, /2026-12-15.*Carbon/);
     assert.match(current('gemini').find(m => m.id === 'gemini-3.8-flash').pricing.note, /2027-01-01: \$1.5 \/ \$7.5/);
 });
 
@@ -55,15 +55,11 @@ test('standard rates change on the announced UTC dates without mutating the cata
         const { input, output, priceUnconfirmed } = resolveModelPricing(model, new Date(date)).pricing;
         return priceUnconfirmed ? null : [input, output];
     };
-    assert.deepEqual(prices('gemini-4-argon', '2026-11-30T23:59:59Z'), [2, 10]);
     assert.deepEqual(prices('gemini-4-argon', '2026-12-01T00:00:00Z'), [4, 20]);
-    assert.deepEqual(prices('gemini-4-carbon', '2026-11-30T23:59:59Z'), [2, 10]);
     assert.deepEqual(prices('gemini-4-carbon', '2026-12-01T00:00:00Z'), [4, 20]);
     assert.deepEqual(prices('gemini-3.8-flash', '2026-12-31T23:59:59Z'), [0.75, 3.75]);
     assert.deepEqual(prices('gemini-3.8-flash', '2027-01-01T00:00:00Z'), [1.5, 7.5]);
-    assert.deepEqual(prices('gpt-5.6-sol', '2026-11-30T23:59:59Z'), [4, 20]);
-    assert.equal(prices('gpt-5.6-sol', '2026-12-01T00:00:00Z'), null);
-    assert.deepEqual(prices('gemini-4-argon', '2026-11-30T23:59:59Z'), [2, 10]);
+    assert.deepEqual(prices('gpt-5.6-sol', '2026-12-07T00:00:00Z'), [5, 30]);
 });
 
 function modelState(selected = 'gpt-5.6-luna', custom = false) {

@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
             const inputs = [...view.shadowRoot.querySelectorAll('input[type="checkbox"]')];
             return {
                 defaults: inputs.length === 2 && !inputs[0].checked && inputs[1].checked,
-                labels: inputs[0].labels[0].textContent.includes('Прикрепить экран') && inputs[1].labels[0].textContent.includes('Использовать резюме, кейсы и вакансию'),
+                labels: inputs[0].labels[0].textContent.includes('Attach screen') && inputs[1].labels[0].textContent.includes('Use résumé, cases and job description'),
                 noScreenHint: !view.shadowRoot.querySelector('#textInput').placeholder.includes('screen'),
             };
         })()`);

@@ -1150,8 +1150,8 @@ export class SettingsView extends LitElement {
         if (!p) return '';
         if (p.input === undefined && !p.priceUnconfirmed) return p.note || (p.free ? 'Local model, no API fee' : 'USD per minute of audio');
         return [
-            'USD: вход / выход за 1 млн токенов. Стандартный API без скидок за кеш и Batch; выход включает токены рассуждения.',
-            p.verifiedAt ? `Цены проверены ${p.verifiedAt}; это справочник, не расчёт стоимости запроса.` : '',
+            'USD per 1M input / output tokens. Standard API without cache or Batch discounts. Output includes reasoning tokens.',
+            p.verifiedAt ? `Prices checked ${p.verifiedAt}. Reference rates, not a request cost estimate.` : '',
             p.note,
             p.source,
         ].filter(Boolean).join('\n');
@@ -1556,7 +1556,7 @@ export class SettingsView extends LitElement {
                                 return html`
                                     <div class="model-item ${this.selectedLlm === model.id ? 'selected' : ''}" 
                                          @click=${() => this.selectModel('llm', model.id)}>
-                                        <span>${model.name}${model.legacy ? html`<span class="model-badge" title="Сохранённый выбор. Доступны модели нового поколения.">предыдущая</span>` : ''}${model.custom ? html`<span class="model-badge">custom</span>` : ''}${this.formatModelPricing(model) ? html`<span class="model-price" title=${this.modelPricingTitle(model)}>${this.formatModelPricing(model)}</span>` : ''}</span>
+                                        <span>${model.name}${model.legacy ? html`<span class="model-badge" title="Saved selection. Newer models are available.">previous generation</span>` : ''}${model.custom ? html`<span class="model-badge">custom</span>` : ''}${this.formatModelPricing(model) ? html`<span class="model-price" title=${this.modelPricingTitle(model)}>${this.formatModelPricing(model)}</span>` : ''}</span>
                                         ${model.custom ? html`<button class="model-remove" title="Remove custom model"
                                             @click=${(e) => { e.stopPropagation(); this.handleRemoveCustomModel('llm', model.id); }}>✕</button>` : ''}
                                         ${isOllama ? html`
