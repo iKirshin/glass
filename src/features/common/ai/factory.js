@@ -160,6 +160,7 @@ function createSTT(provider, opts) {
 }
 
 function createLLM(provider, opts) {
+  if (provider === 'chatgpt') return require('./providers/chatgpt').createLLM(opts);
   const handler = PROVIDERS[provider]?.handler();
   if (!handler?.createLLM) {
       throw new Error(`LLM not supported for provider: ${provider}`);
@@ -168,6 +169,7 @@ function createLLM(provider, opts) {
 }
 
 function createStreamingLLM(provider, opts) {
+  if (provider === 'chatgpt') return require('./providers/chatgpt').createStreamingLLM(opts);
   const handler = PROVIDERS[provider]?.handler();
   if (!handler?.createStreamingLLM) {
       throw new Error(`Streaming LLM not supported for provider: ${provider}`);

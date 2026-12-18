@@ -325,6 +325,11 @@ class ModelStateService extends EventEmitter {
     }
 
     async getCurrentModelInfo(type) {
+        if (type === 'llm' && this.chatgpt?.status().enabled) {
+            const { connected, model } = this.chatgpt.status();
+            if (!connected || !model) throw Error('Connect ChatGPT or select API mode in Settings.');
+            return { provider: 'chatgpt', model, plan: this.chatgpt };
+        }
         const activeSetting = await providerSettingsRepository.getActiveProvider(type);
         if (!activeSetting) return null;
         
@@ -454,7 +459,8 @@ class ModelStateService extends EventEmitter {
             if (provider === 'ollama') return false; // ollama는 STT 없음
             return PROVIDERS[provider]?.sttModels?.length > 0 || provider === 'whisper';
         });
-        return hasLlmKey && hasSttKey;
+        const plan = this.chatgpt?.status();
+        return hasSttKey && (hasLlmKey || !!(plan?.enabled && plan.connected && plan.model));
     }
 }
 

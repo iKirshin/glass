@@ -203,6 +203,7 @@ test('the real preload and IPC bridge carry checkbox values to Ask, including Su
     vm.runInNewContext(fs.readFileSync(path.join(appRoot, 'src/bridge/featureBridge.js'), 'utf8'), {
         module: bridgeModule, console: { log() {} },
         require(name) {
+            if (name === './chatgptBridge') return () => {};
             if (name === 'electron') return electron;
             if (name === '../features/ask/askService') return service;
             return inertService;

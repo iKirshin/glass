@@ -99,7 +99,7 @@ Please build upon this context while analyzing the new conversation segments.
             }
 
             const modelInfo = await modelStateService.getCurrentModelInfo('llm');
-            if (!modelInfo || !modelInfo.apiKey) {
+            if (!modelInfo || (!modelInfo.apiKey && !modelInfo.plan)) {
                 throw new Error('AI model or API key is not configured.');
             }
             console.log(`🤖 Sending analysis request to ${modelInfo.provider} using model ${modelInfo.model}`);
@@ -139,6 +139,7 @@ Keep all points concise and build upon previous analysis if provided.`,
 
             const llm = createLLM(modelInfo.provider, {
                 apiKey: modelInfo.apiKey,
+                plan: modelInfo.plan,
                 model: modelInfo.model,
                 temperature: 0.7,
                 maxTokens: 1024,

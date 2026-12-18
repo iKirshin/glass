@@ -18,6 +18,7 @@ const encryptionService = require('../features/common/services/encryptionService
 module.exports = {
   // Renderer로부터의 요청을 수신하고 서비스로 전달
   initialize() {
+    require('./chatgptBridge')(modelStateService);
     // Settings Service
     ipcMain.handle('settings:get-stt-language', () => settingsService.getSttLanguageSetting());
     ipcMain.handle('settings:set-stt-language', (event, language) => settingsService.setSttLanguageSetting(language));

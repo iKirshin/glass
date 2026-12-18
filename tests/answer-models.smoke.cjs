@@ -33,12 +33,17 @@ app.whenReady().then(async () => {
             const view = document.createElement('settings-view'); document.body.append(view);
             await view.updateComplete; await Promise.resolve(); await view.updateComplete;
             const root = view.shadowRoot;
+            view.plan = { connected: true, enabled: true, models: [{ id: 'plan-model', name: 'Plan model' }], model: 'plan-model', fallback: '' };
+            await view.updateComplete;
             const items = [...root.querySelectorAll('.model-item')];
             const priceFor = name => items.find(el => el.textContent.includes(name)).querySelector('.model-price');
             const selected = root.querySelector('.model-item.selected');
             const prices = items.map(el => el.querySelector('.model-price')?.textContent);
             const panel = root.querySelector('.settings-container');
             const defaults = {
+                planConnected: root.querySelector('.plan-settings').textContent.includes('Using ChatGPT plan'),
+                planCatalog: root.querySelector('.plan-settings select').value === 'plan-model',
+                fallbackOff: root.querySelectorAll('.plan-settings select')[1].value === '',
                 unchangedSelection: view.selectedLlm === 'gpt-5.6-luna',
                 legacyLabel: selected.textContent.includes('previous generation'),
                 currentCount: items.length === 17,

@@ -132,6 +132,7 @@ class AskService {
             isLoading: false,
             isStreaming: false,
             currentQuestion: '',
+            paidFallback: null,
             currentResponse: '',
             showTextInput: true,
             attachScreen: false,
@@ -204,6 +205,7 @@ class AskService {
             isLoading      : false,
             isStreaming    : false,
             currentQuestion: '',
+            paidFallback: null,
             currentResponse: '',
             showTextInput  : true,
         };
@@ -223,6 +225,7 @@ class AskService {
                 isLoading      : false,
                 isStreaming    : false,
                 currentQuestion: '',
+                paidFallback: null,
                 currentResponse: '',
                 showTextInput  : true,
             };
@@ -261,6 +264,7 @@ class AskService {
             isLoading: true,
             isStreaming: false,
             currentQuestion: userPrompt,
+            paidFallback: null,
             currentResponse: '',
             showTextInput: false,
         };
@@ -283,7 +287,7 @@ class AskService {
             console.log(`[AskService] DB: Saved user prompt to session ${sessionId}`);
             
             const modelInfo = await modelStateService.getCurrentModelInfo('llm');
-            if (!modelInfo || !modelInfo.apiKey) {
+            if (!modelInfo || (!modelInfo.apiKey && !modelInfo.plan)) {
                 throw new Error('AI model or API key not configured.');
             }
             console.log(`[AskService] Using model: ${modelInfo.model} for provider: ${modelInfo.provider}`);
@@ -330,6 +334,13 @@ class AskService {
             
             const streamingLLM = createStreamingLLM(modelInfo.provider, {
                 apiKey: modelInfo.apiKey,
+                plan: modelInfo.plan,
+                signal,
+                onFallback: model => {
+                    if (signal.aborted) return;
+                    this.state.paidFallback = model;
+                    this._broadcastState();
+                },
                 model: modelInfo.model,
                 temperature: 0.7,
                 maxTokens: 2048,
@@ -392,6 +403,7 @@ class AskService {
             }
 
         } catch (error) {
+            if (signal.aborted) return { success: false, error: 'Request cancelled.' };
             console.error('[AskService] Error during message processing:', error);
             this.state = {
                 ...this.state,

@@ -22,6 +22,7 @@ app.whenReady().then(async () => {
         currentResponse: '', currentQuestion: '', showTextInput: true };
     const options = () => ({ attachScreen: state.attachScreen, includePersonalContext: state.includePersonalContext });
     const broadcast = () => win.webContents.send('ask:stateUpdate', { ...state });
+    ipcMain.handle('plan:command', () => ({ enabled: true, connected: true }));
     ipcMain.handle('ask:getRequestOptions', options);
     ipcMain.handle('ask:setRequestOptions', (_event, values) => { Object.assign(state, values); return options(); });
     ipcMain.handle('ask:sendQuestionFromAsk', (_event, text, values) => {
@@ -68,6 +69,7 @@ app.whenReady().then(async () => {
         const initial = await win.webContents.executeJavaScript(`(() => {
             const inputs = [...view.shadowRoot.querySelectorAll('input[type="checkbox"]')];
             return {
+                planStatus: view.shadowRoot.querySelector('.plan-status').textContent.includes('Using ChatGPT plan'),
                 defaults: inputs.length === 2 && !inputs[0].checked && inputs[1].checked,
                 labels: inputs[0].labels[0].textContent.includes('Attach screen') && inputs[1].labels[0].textContent.includes('Use résumé, cases and job description'),
                 noScreenHint: !view.shadowRoot.querySelector('#textInput').placeholder.includes('screen'),

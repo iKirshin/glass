@@ -203,8 +203,8 @@ class PersonaService {
         } catch (error) {
             console.error('[PersonaService] Could not read the selected LLM:', error.message);
         }
-        if (!modelInfo || !modelInfo.apiKey) {
-            return { success: false, error: 'No LLM configured. Add an API key or a local model first.' };
+        if (!modelInfo || (!modelInfo.apiKey && !modelInfo.plan)) {
+            return { success: false, error: 'No LLM configured. Connect ChatGPT, an API key or a local model in Settings.' };
         }
 
         const system = `You condense résumés for use as context in live job-interview answers.
@@ -225,6 +225,7 @@ ${source.slice(0, 60000)}
         try {
             const llm = createLLM(modelInfo.provider, {
                 apiKey: modelInfo.apiKey,
+                plan: modelInfo.plan,
                 model: modelInfo.model,
                 temperature: 0.3,
                 maxTokens: 4096,

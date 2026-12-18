@@ -1,8 +1,10 @@
+import { observePlan, changePlan } from '../plan.js';
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
 
 export class ApiKeyHeader extends LitElement {
     //////// after_modelStateService ////////
     static properties = {
+        plan: { state: true },
         llmApiKey: { type: String },
         sttApiKey: { type: String },
         llmProvider: { type: String },
@@ -1490,7 +1492,9 @@ export class ApiKeyHeader extends LitElement {
         try {
             // Handle LLM provider
             let llmResult;
-            if (this.llmProvider === 'ollama') {
+            if (this.plan?.enabled && this.plan.connected && this.plan.model) {
+                llmResult = { success: true };
+            } else if (this.llmProvider === 'ollama') {
                 // For Ollama ensure it's ready and validate model selection
                 if (!this.selectedLlmModel?.trim()) {
                     throw new Error('Please enter an Ollama model name');
@@ -1690,6 +1694,7 @@ export class ApiKeyHeader extends LitElement {
 
     connectedCallback() {
         super.connectedCallback();
+        observePlan(this);
         this.addEventListener('animationend', this.handleAnimationEnd);
     }
 
@@ -1708,6 +1713,7 @@ export class ApiKeyHeader extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback();
+        this.stopPlan?.();
         this.removeEventListener('animationend', this.handleAnimationEnd);
 
         // Professional cleanup of all resources
@@ -1918,15 +1924,17 @@ export class ApiKeyHeader extends LitElement {
     }
 
     render() {
-        const llmNeedsApiKey = this.llmProvider !== 'ollama' && this.llmProvider !== 'whisper';
+        const usingPlan = !!this.plan?.enabled;
+        const llmNeedsApiKey = !usingPlan && this.llmProvider !== 'ollama' && this.llmProvider !== 'whisper';
         const sttNeedsApiKey = this.sttProvider !== 'ollama' && this.sttProvider !== 'whisper';
-        const llmNeedsModel = this.llmProvider === 'ollama';
+        const llmNeedsModel = !usingPlan && this.llmProvider === 'ollama';
         const sttNeedsModel = this.sttProvider === 'whisper';
 
         const isButtonDisabled =
             this.isLoading ||
             this.installingModel ||
             Object.keys(this.whisperInstallingModels).length > 0 ||
+            this.plan?.busy || (usingPlan && (!this.plan.connected || !this.plan.model)) ||
             (llmNeedsApiKey && !this.llmApiKey.trim()) ||
             (sttNeedsApiKey && !this.sttApiKey.trim()) ||
             (llmNeedsModel && !this.selectedLlmModel?.trim()) ||
@@ -1942,13 +1950,14 @@ export class ApiKeyHeader extends LitElement {
                         <i class="arrow-icon-left"></i>
                         <div class="back-button-text">Back</div>
                     </div>
-                    <div class="title">Use Personal API keys</div>
+                    <div class="title">AI connections</div>
                 </div>
 
                 <!-- LLM Section -->
                 <div class="section">
                     <div class="row">
-                        <div class="label">1. Select LLM Provider</div>
+                        <div class="label">1. AI provider</div>
+                        ${usingPlan ? html`<button class="provider-button" @click=${() => changePlan(this,'api')}>Use API keys / local models</button>` : html`
                         <div class="provider-selector">
                             ${this.providers.llm.map(
                                 p => html`
@@ -1962,9 +1971,21 @@ export class ApiKeyHeader extends LitElement {
                                 `
                             )}
                         </div>
+                        `}
                     </div>
                     <div class="row">
-                        <div class="label">2. Enter API Key</div>
+                        ${usingPlan ? html`
+                            <div class="label">2. ChatGPT</div>
+                            <button class="provider-button" ?disabled=${this.plan.busy}
+                                @click=${() => changePlan(this,this.plan.model ? 'usage' : this.plan.connected ? 'refresh' : 'login')}>
+                                ${this.plan.model ? 'Using ChatGPT plan · Manage usage' : this.plan.connected ? 'Refresh models' : 'Sign in with ChatGPT'}
+                            </button>
+                        ` : html`
+                        <div class="label">2. ${this.llmProvider === 'openai' && this.plan ? html`
+                            <button class="provider-button" ?disabled=${this.plan.busy}
+                                @click=${() => changePlan(this, this.plan.connected ? 'enable' : 'login')}>
+                                ${this.plan.connected ? 'Use ChatGPT plan' : 'Sign in with ChatGPT'}
+                            </button> or` : 'Enter API Key'}</div>
                         ${this.llmProvider === 'ollama'
                             ? this._renderOllamaStateUI()
                             : html`
@@ -1983,7 +2004,9 @@ export class ApiKeyHeader extends LitElement {
                                       ${this.llmError ? html`<div class="inline-error-message">${this.llmError}</div>` : ''}
                                   </div>
                               `}
+                        `}
                     </div>
+                    ${this.plan?.error ? html`<div role="alert">${this.plan.error}</div>` : ''}
                 </div>
 
                 <!-- STT Section -->

@@ -1,8 +1,12 @@
+import { observePlan, changePlan } from '../plan.js';
 import { html, css, LitElement } from '../../ui/assets/lit-core-2.7.4.min.js';
 import { parser, parser_write, parser_end, default_renderer } from '../../ui/assets/smd.js';
 
 export class AskView extends LitElement {
     static properties = {
+        plan: { state: true },
+        paidFallback: { state: true },
+        planError: { state: true },
         currentResponse: { type: String },
         currentQuestion: { type: String },
         isLoading: { type: Boolean },
@@ -793,6 +797,14 @@ export class AskView extends LitElement {
 
     connectedCallback() {
         super.connectedCallback();
+        observePlan(this);
+        this.handlePlanError = (_, { error }) => {
+            if (this.plan?.enabled) {
+                this.planError = this.paidFallback ? 'Paid fallback failed. Check your API settings.' : error;
+                this.showTextInput = true;
+            }
+        };
+        window.api?.askView.onAskStreamError?.(this.handlePlanError);
 
         console.log('📱 AskView connectedCallback - IPC 이벤트 리스너 설정');
 
@@ -838,6 +850,8 @@ export class AskView extends LitElement {
             window.api.askView.onAskStateUpdate((event, newState) => {
                 this.currentResponse = newState.currentResponse;
                 this.currentQuestion = newState.currentQuestion;
+                this.paidFallback = newState.paidFallback;
+                if (newState.isLoading || !newState.currentQuestion) this.planError = '';
                 this.isLoading       = newState.isLoading;
                 this.isStreaming     = newState.isStreaming;
                 // A queued stream update must not undo a checkbox the user just changed.
@@ -863,6 +877,8 @@ export class AskView extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback();
+        this.stopPlan?.();
+        window.api?.askView.removeOnAskStreamError?.(this.handlePlanError);
         this.resizeObserver?.disconnect();
 
         console.log('📱 AskView disconnectedCallback - IPC 이벤트 리스너 제거');
@@ -1390,7 +1406,7 @@ export class AskView extends LitElement {
             this.renderContent();
         }
     
-        if (changedProperties.has('showTextInput') || changedProperties.has('isLoading') || changedProperties.has('currentResponse')) {
+        if (changedProperties.has('planError') || changedProperties.has('plan') || changedProperties.has('paidFallback') || changedProperties.has('showTextInput') || changedProperties.has('isLoading') || changedProperties.has('currentResponse')) {
             this.adjustWindowHeightThrottled();
         }
     
@@ -1474,6 +1490,14 @@ export class AskView extends LitElement {
                     <!-- Content is dynamically generated in updateResponseContent() -->
                 </div>
 
+                ${this.plan?.enabled || this.paidFallback ? html`
+                    <div class="request-options plan-status" style="position:relative;padding:4px 12px;flex-shrink:0;justify-content:space-between">
+                         ${this.planError ? html`<span role="alert">${this.planError}</span>` : ''}
+                        <span>${this.paidFallback ? 'Paid API · ' + this.paidFallback :
+                            this.plan.paused ? 'ChatGPT limit reached' : this.plan.connected ? 'Using ChatGPT plan' : 'ChatGPT disconnected'}</span>
+                        <button style="cursor:pointer;color:inherit;background:none;border:0;text-decoration:underline"
+                            @click=${() => changePlan(this, 'usage')}>Manage usage</button>
+                    </div>` : ''}
                 <!-- Text Input Container -->
                 <div class="text-input-container ${!hasResponse ? 'no-response' : ''} ${!this.showTextInput ? 'hidden' : ''}" ?inert=${!this.showTextInput}>
                     <div class="text-input-row">
@@ -1524,7 +1548,8 @@ export class AskView extends LitElement {
             const responseHeight = responseEl.scrollHeight;
             const inputHeight = (inputEl && !inputEl.classList.contains('hidden')) ? inputEl.offsetHeight : 0;
 
-            const idealHeight = headerHeight + responseHeight + inputHeight;
+            const planHeight = this.shadowRoot.querySelector('.plan-status')?.offsetHeight || 0;
+            const idealHeight = headerHeight + responseHeight + inputHeight + planHeight;
 
             const targetHeight = Math.min(700, idealHeight);
 

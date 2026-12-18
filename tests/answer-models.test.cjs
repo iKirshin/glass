@@ -246,3 +246,20 @@ test('legacy and arbitrary custom model request parameters remain unchanged', as
     const gemini = providerFixture('gemini').adapter;
     assert.equal(gemini.buildGenerationConfig('custom-gemini', 0.3, 100).temperature, 0.3);
 });
+
+test('ChatGPT overrides only answer requests, never rewrites API or speech settings', async () => {
+    const { service, settings, writes } = modelState();
+    const status = { enabled: true, connected: true, model: 'account-model' };
+    service.chatgpt = { status: () => status };
+    assert.equal((await service.getCurrentModelInfo('llm')).provider, 'chatgpt');
+    assert.equal((await service.getCurrentModelInfo('llm')).apiKey, undefined);
+    assert.equal((await service.getCurrentModelInfo('stt')).provider, 'deepgram');
+    status.connected = false;
+    await assert.rejects(service.getCurrentModelInfo('llm'), /Connect ChatGPT/);
+    status.enabled = false;
+    assert.equal((await service.getCurrentModelInfo('llm')).model, 'gpt-5.6-luna');
+    settings[0].api_key = null;
+    status.connected = status.enabled = true;
+    assert.equal(await service.areProvidersConfigured(), true);
+    assert.deepEqual(writes, []);
+});

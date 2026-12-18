@@ -2,6 +2,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  plan: {
+    command: (action, value) => ipcRenderer.invoke('plan:command', action, value),
+    subscribe: callback => {
+      const listener = (_, state) => callback(state);
+      ipcRenderer.on('plan:changed', listener);
+      return () => ipcRenderer.removeListener('plan:changed', listener);
+    },
+  },
   // Platform information for renderer processes
   platform: {
     isLinux: process.platform === 'linux',

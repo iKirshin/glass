@@ -195,18 +195,18 @@ export class WelcomeHeader extends LitElement {
                 <div class="option-card">
                     <div class="divider"></div>
                     <div class="option-content">
-                        <div class="option-title">Use Personal API keys</div>
+                        <div class="option-title">Choose your AI connection</div>
                         <div class="option-description">
-                            Costs may apply based on your API usage<br/>Use your own API keys (OpenAI, Anthropic, Gemini, Deepgram)<br/>or local models via Ollama / Whisper
+                            Use your ChatGPT plan, API keys or local models.<br/>Set up speech recognition separately.
                         </div>
                     </div>
                     <button class="action-button" @click=${this.apiKeyCallback}>
-                        <div class="button-text">Enter Your API Key</div>
+                        <div class="button-text">Set up AI</div>
                         <div class="button-icon"><div class="arrow-icon"></div></div>
                     </button>
                 </div>
                 <div class="footer">
-                    InPro runs fully locally. Your keys, résumé and history stay on this device.
+                    Cloud requests share the included context with your selected provider.
                 </div>
             </div>
         `;

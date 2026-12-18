@@ -241,3 +241,13 @@ Built-in models are declared in [`src/features/common/ai/factory.js`](src/featur
 
 ## Star History
 [![Star History Chart](https://api.star-history.com/svg?repos=pickle-com/glass&type=Date)](https://www.star-history.com/#pickle-com/glass&Date)
+
+### ChatGPT plan for local InPro
+
+In Settings, choose **Sign in with ChatGPT**, allow plan usage in the system browser and return to Settings. The first-run OpenAI section also supports sign-in. Choose a model from the account catalog. InPro prefers GPT-6.2 Sol when listed. Access depends on the account and can change. Use **Refresh models** to reload the catalog.
+
+Ask, conversation summaries and résumé optimization use the plan or credits, including any context attached to each request. Speech recognition keeps its own provider and billing. **Manage usage** opens ChatGPT usage settings. After a plan limit, use **Resume ChatGPT plan** when ready. **Use API keys / local models** explicitly restores the saved selection. Signing out of an active plan leaves generation disconnected until you choose a connection.
+
+Paid fallback is off by default. If enabled and confirmed, Ask can resend the entire request, including enabled attachments, to GPT-6.2 Sol or Gemini 3.8 Flash with the corresponding saved key after a plan usage limit or HTTP 5xx. It does not retry partial streams. Summaries and résumé optimization have no paid fallback.
+
+The main process uses [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), a temporary loopback callback, encrypted local session storage and streamed Responses requests with store disabled. InPro does not import Codex credentials or ChatGPT history.

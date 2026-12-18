@@ -1,3 +1,4 @@
+import { observePlan, changePlan } from '../plan.js';
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
 import { STT_LANGUAGES } from '../../features/common/config/sttLanguages.js';
 // import { getOllamaProgressTracker } from '../../features/common/services/localProgressTracker.js'; // 제거됨
@@ -33,6 +34,24 @@ export class SettingsView extends LitElement {
             z-index: 1000;
         }
 
+        .plan-settings {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 6px;
+            padding: 10px 0;
+            font-size: 12px;
+            line-height: 1.4;
+            color: white;
+            overflow-wrap: anywhere;
+            -webkit-app-region: no-drag;
+        }
+        .plan-settings select {
+            display: block;
+            width: 100%;
+            margin-top: 4px;
+            color-scheme: dark;
+            padding: 4px;
+        }
         .settings-container::-webkit-scrollbar {
             width: 6px;
         }
@@ -537,6 +556,7 @@ export class SettingsView extends LitElement {
 
     //////// after_modelStateService ////////
     static properties = {
+        plan: { state: true },
         shortcuts: { type: Object, state: true },
         firebaseUser: { type: Object, state: true },
         personaSummary: { type: Object, state: true },
@@ -1172,6 +1192,7 @@ export class SettingsView extends LitElement {
 
     connectedCallback() {
         super.connectedCallback();
+        observePlan(this);
         
         this.setupEventListeners();
         this.setupIpcListeners();
@@ -1183,6 +1204,7 @@ export class SettingsView extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback();
+        this.stopPlan?.();
         this.cleanupEventListeners();
         this.cleanupIpcListeners();
         this.cleanupWindowResize();
@@ -1441,6 +1463,45 @@ export class SettingsView extends LitElement {
     }
 
     //////// after_modelStateService ////////
+    renderChatGPT() {
+        const p = this.plan;
+        if (!p) return '';
+        const run = (action, value) => changePlan(this, action, value);
+        const button = (label, action) => html`<button class="settings-button full-width" ?disabled=${p.busy}
+            @click=${() => run(action)}>${label}</button>`;
+        return html`<section class="plan-settings" aria-label="ChatGPT connection">
+            <strong>${p.enabled ? p.connected ? 'Using ChatGPT plan' : 'ChatGPT disconnected' : 'API keys / local models'}</strong>
+            ${p.locked ? html`Unlock secure storage and restart InPro.` : html`
+                ${p.connected ? html`
+                    <span>${p.email}</span>
+                    ${p.paused ? html`<strong>Usage limit reached</strong>` : ''}
+                    ${button('Manage usage', 'usage')}
+                    ${!p.enabled || p.paused ? button(p.enabled ? 'Resume ChatGPT plan' : 'Use ChatGPT plan', 'enable') : ''}
+                    ${p.enabled ? html`
+                        <label>ChatGPT model
+                            <select ?disabled=${p.busy} @change=${e => run('model', e.target.value)}>
+                                ${p.models.map(m => html`<option value=${m.id} ?selected=${m.id === p.model}>${m.name}</option>`)}
+                            </select>
+                        </label>
+                        ${button('Refresh models', 'refresh')}
+                        <span>Ask, summaries and résumé optimization use your plan or credits. Speech recognition is separate.</span>
+                        <label>Paid fallback for Ask
+                            <select ?disabled=${p.busy} @change=${e => { const v = e.target.value; e.target.value = p.fallback; run('fallback', v); }}>
+                                <option value="" ?selected=${!p.fallback}>Off</option>
+                                <option value="openai" ?selected=${p.fallback === 'openai'} ?disabled=${!this.apiKeys.openai}>GPT-6.2 Sol · API</option>
+                                <option value="gemini" ?selected=${p.fallback === 'gemini'} ?disabled=${!this.apiKeys.gemini}>Gemini 3.8 Flash · API</option>
+                            </select>
+                        </label>
+                    ` : ''}
+                    ${button('Reconnect ChatGPT', 'login')}
+                    ${button('Sign out of ChatGPT', 'logout')}
+                ` : button(p.busy ? 'Continue in your browser…' : 'Sign in with ChatGPT', 'login')}
+                ${p.enabled ? button('Use API keys / local models', 'api') : ''}
+            `}
+            ${p.error ? html`<span role="alert">${p.error}</span>` : ''}
+        </section>`;
+    }
+
     render() {
         if (this.isLoading) {
             return html`
@@ -1541,7 +1602,7 @@ export class SettingsView extends LitElement {
         const modelSelectionHTML = html`
             <div class="model-selection-section">
                 <div class="model-select-group">
-                    <label>LLM Model: <strong>${getModelName('llm', this.selectedLlm) || 'Not Set'}</strong></label>
+                    <label>${this.plan?.enabled ? 'Saved API / local model (inactive)' : 'LLM Model'}: <strong>${getModelName('llm', this.selectedLlm) || 'Not Set'}</strong></label>
                     <button class="settings-button full-width" @click=${() => this.toggleModelList('llm')} ?disabled=${this.saving || (this.availableLlmModels.length === 0 && this.getCustomModelProviders('llm').length === 0)}>
                         Change LLM Model
                     </button>
@@ -1633,7 +1694,7 @@ export class SettingsView extends LitElement {
                     <div>
                         <h1 class="app-title">InPro</h1>
                         <div class="account-info">
-                            Local mode · data stays on this device
+                            Profile and history stored locally
                         </div>
                     </div>
                     <div class="invisibility-icon ${this.isContentProtectionOn ? 'visible' : ''}" title="Invisibility is On">
@@ -1651,6 +1712,7 @@ export class SettingsView extends LitElement {
                     <div class="profile-card-status">${this.getPersonaStatusText()}</div>
                 </div>
 
+                ${this.renderChatGPT()}
                 ${apiKeyManagementHTML}
                 ${modelSelectionHTML}
 
