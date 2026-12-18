@@ -26,7 +26,7 @@ function loadModule(file, dependencies, globals = {}) {
 
 test('current answer catalog has exact official IDs and standard, non-Batch prices', () => {
     const expected = {
-        openai: [['gpt-6.2-sol', 2, 10], ['gpt-6.2-astra', 8, 40], ['gpt-6.1-sol', 2, 10], ['gpt-6.1-terra', 1, 5], ['gpt-6-astra', 10, 50], ['gpt-6-luna', 0.1, 0.5]],
+        openai: [['gpt-6.2-sol', 2, 10], ['gpt-6.3-astra', 8, 40], ['gpt-6.2-astra', 8, 40], ['gpt-6.1-sol', 2, 10], ['gpt-6.1-terra', 1, 5], ['gpt-6-astra', 10, 50], ['gpt-6-luna', 0.1, 0.5]],
         anthropic: [['claude-sonnet-5-5', 2, 10], ['claude-opus-5-5', 4, 20], ['claude-haiku-5-5', 0.1, 0.5], ['claude-fable-5-2', 8, 40]],
         gemini: [['gemini-3.8-flash', 0.75, 3.75], ['gemini-4-hydrogen', 1.5, 7.5], ['gemini-4-carbon', 4, 20], ['gemini-4-neon', 3, 15], ['gemini-3.5-flash-lite', 0.3, 2.5]],
     };
@@ -94,7 +94,7 @@ test('catalog refresh preserves a saved legacy model on startup and hides other 
     assert.deepEqual(writes, []);
     assert.equal((await service.getSelectedModels()).llm, 'gpt-5.6-luna');
     const available = plain(await service.getAvailableModels('llm'));
-    assert.deepEqual(available.map(m => m.id), ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-5.6-luna']);
+    assert.deepEqual(available.map(m => m.id), ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-5.6-luna']);
     assert.equal(available.at(-1).legacy, true);
     assert.equal(service.getProviderForModel('gpt-5.6', 'llm'), 'openai');
     assert.equal(service.getProviderForModel('llm', 'gpt-5.6-terra'), 'openai');
